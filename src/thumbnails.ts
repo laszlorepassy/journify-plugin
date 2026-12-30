@@ -85,7 +85,7 @@ function revoke(url: string) {
 
 /** Calls `load` once for every element that comes near the visible part of `root`. */
 export function lazyObserver(root: HTMLElement, load: (element: Element) => void): IntersectionObserver {
-    const view = root.win as Window & typeof globalThis;
+    const view = root.win as typeof window;
     const observer = new view.IntersectionObserver(
         entries => {
             for (const entry of entries) {

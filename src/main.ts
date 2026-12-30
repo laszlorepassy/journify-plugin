@@ -17,7 +17,8 @@ export default class Journify extends Plugin {
     readonly scheduleRefresh = debounce(() => this.views().forEach(view => view.refresh()), 300, true);
 
     async onload() {
-        this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+        const saved: unknown = await this.loadData();
+        this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
         addIcon(ICON_ID, ICON_SVG);
         this.register(() => removeIcon(ICON_ID));
         this.register(() => this.thumbnails.clear());
