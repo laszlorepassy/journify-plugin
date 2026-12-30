@@ -5,7 +5,7 @@ import { DAY } from '../daily-notes';
 import { bannerImage } from '../media';
 import { lazyObserver } from '../thumbnails';
 import { openNote } from '../note-actions';
-import { LANG, tr } from '../i18n';
+import { tr } from '../i18n';
 import { logError } from '../log';
 
 interface Entry {
@@ -63,7 +63,7 @@ export class ReaderScreen extends MonthListScreen {
                 this.observer?.observe(entry.el);
             } else {
                 entry.el.dataset.day = day;
-                entry.el.querySelector('.journify-entry-title')?.setText(this.entryTitle(day, note));
+                entry.el.querySelector('.journify-entry-title')?.setText(note.basename);
                 if (entry.content && entry.mtime !== note.stat.mtime) this.renderEntry(entry);
                 // A rename can move a note to another day.
                 const expected: ChildNode | null = previous ? previous.nextSibling : this.bodyEl.firstChild;
@@ -105,19 +105,9 @@ export class ReaderScreen extends MonthListScreen {
         align();
     }
 
-    private entryTitle(day: string, note: TFile) {
-        const date = new Intl.DateTimeFormat(LANG, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            weekday: 'long'
-        }).format(moment(day, DAY).toDate());
-        return `${date} · ${note.basename}`;
-    }
-
     private createEntry(day: string, note: TFile): Entry {
         const el = createEl('article', { cls: 'journify-entry', attr: { 'data-day': day } });
-        const title = el.createEl('button', { cls: 'journify-entry-title', text: this.entryTitle(day, note) });
+        const title = el.createEl('button', { cls: 'journify-entry-title', text: note.basename });
         title.onclick = evt => void openNote(this.view.plugin, note, { newTab: !!Keymap.isModEvent(evt) });
         el.createDiv({ cls: 'journify-entry-body is-pending' });
         const entry = { note, el, mtime: 0, content: null };

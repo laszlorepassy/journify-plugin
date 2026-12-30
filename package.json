@@ -1,6 +1,6 @@
 {
     "name": "journify",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "description": "Calendar, media and reader views for daily notes.",
     "scripts": {
         "dev": "esbuild src/main.ts --bundle --outfile=main.js --format=cjs --target=es2018 --external:obsidian --sourcemap=inline --watch",
