@@ -16,6 +16,8 @@ export interface JournifySettings {
     calRotateImages: boolean;
     calImageRotationInterval: number;
     calStartup: boolean;
+    /** Order of the Reader and Media views, shared by both: false is oldest first. */
+    newestFirst: boolean;
 }
 
 export const DEFAULT_SETTINGS: JournifySettings = {
@@ -30,7 +32,8 @@ export const DEFAULT_SETTINGS: JournifySettings = {
     calDisableBanners: false,
     calRotateImages: false,
     calImageRotationInterval: 1,
-    calStartup: false
+    calStartup: false,
+    newestFirst: false
 };
 
 export class JournifySettingTab extends PluginSettingTab {

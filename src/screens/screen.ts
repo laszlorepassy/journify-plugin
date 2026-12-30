@@ -28,9 +28,19 @@ interface PagerOptions {
     hasNext: boolean;
     onStep: (months: number) => void;
     onToday: () => void;
+    order?: PagerOrder;
 }
 
-export function renderPager(parent: HTMLElement, { month, hasPrevious, hasNext, onStep, onToday }: PagerOptions) {
+/** The button that flips a month between oldest and newest first. */
+export interface PagerOrder {
+    newestFirst: boolean;
+    onToggle: () => void;
+}
+
+export function renderPager(
+    parent: HTMLElement,
+    { month, hasPrevious, hasNext, onStep, onToday, order }: PagerOptions
+) {
     parent.empty();
     const previous = parent.createDiv({ cls: 'journify-pager-side' });
     const title = parent.createDiv({ cls: 'journify-pager-title' });
@@ -54,6 +64,14 @@ export function renderPager(parent: HTMLElement, { month, hasPrevious, hasNext, 
         text: new Intl.DateTimeFormat(LANG, { year: 'numeric', month: 'long' }).format(moment(month, MONTH).toDate())
     });
     addIconButton(title, 'clock', tr('Jump to today', 'Ugrás a mai napra'), onToday);
+    if (order) {
+        addIconButton(
+            title,
+            order.newestFirst ? 'arrow-up-narrow-wide' : 'arrow-down-narrow-wide',
+            order.newestFirst ? tr('Newest first', 'Legújabb elöl') : tr('Oldest first', 'Legrégebbi elöl'),
+            order.onToggle
+        );
+    }
 
     const forward = button(next, nextMonth, 1, hasNext);
     forward.createSpan({ cls: 'journify-pager-label', text: nextMonth });
@@ -80,8 +98,25 @@ export abstract class MonthListScreen extends Screen {
         this.view.contentEl.scrollTop = 0;
     }
 
+    /** The order button of a screen, bound to the order shared by Reader and Media. */
+    protected orderControl(): PagerOrder {
+        return {
+            newestFirst: this.view.plugin.settings.newestFirst,
+            onToggle: () => void this.flipOrder()
+        };
+    }
+
+    /** The order is shared, so every open pane shows the new order and the views are refreshed rather than only this one. */
+    private async flipOrder() {
+        const { plugin } = this.view;
+        plugin.settings.newestFirst = !plugin.settings.newestFirst;
+        await plugin.saveData(plugin.settings);
+        this.view.contentEl.scrollTop = 0;
+        plugin.views().forEach(view => view.refresh());
+    }
+
     /** Draws the pager and returns the month to show, or null when there is none. */
-    protected pageMonths(months: string[]): string | null {
+    protected pageMonths(months: string[], order?: PagerOrder): string | null {
         this.view.pagerEl.empty();
         if (months.length === 0) return null;
 
@@ -115,7 +150,8 @@ export abstract class MonthListScreen extends Screen {
             onToday: () => {
                 show(moment().format(MONTH));
                 this.scrollToToday();
-            }
+            },
+            order
         });
         return shown;
     }

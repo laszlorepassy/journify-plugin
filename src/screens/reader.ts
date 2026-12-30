@@ -15,7 +15,7 @@ interface Entry {
     content: Component | null;
 }
 
-/** Every note of a month in full, oldest first. */
+/** Every note of a month in full, oldest first unless the order button says otherwise. */
 export class ReaderScreen extends MonthListScreen {
     private entries = new Map<TFile, Entry>();
     private observer: IntersectionObserver | null = null;
@@ -34,7 +34,7 @@ export class ReaderScreen extends MonthListScreen {
 
     render() {
         const byMonth = this.view.plugin.index.byMonth();
-        const month = this.pageMonths([...byMonth.keys()].reverse());
+        const month = this.pageMonths([...byMonth.keys()].reverse(), this.orderControl());
 
         if (month !== this.month) {
             this.month = month;
@@ -47,7 +47,8 @@ export class ReaderScreen extends MonthListScreen {
             return;
         }
 
-        const notes = byMonth.get(month) ?? [];
+        const notes = [...(byMonth.get(month) ?? [])];
+        if (this.view.plugin.settings.newestFirst) notes.reverse();
         const present = new Set(notes.map(([, note]) => note));
         for (const entry of this.entries.values()) {
             if (!present.has(entry.note)) this.removeEntry(entry);
@@ -76,10 +77,9 @@ export class ReaderScreen extends MonthListScreen {
     /** Scrolls to the latest entry that is not after today. */
     protected scrollToToday() {
         const today = moment().format(DAY);
-        const target = this.bodyEl
-            .findAll('.journify-entry')
-            .filter(el => (el.dataset.day ?? '') <= today)
-            .pop();
+        const matches = this.bodyEl.findAll('.journify-entry').filter(el => (el.dataset.day ?? '') <= today);
+        // In newest-first order the latest entry not after today is the first of these.
+        const target = this.view.plugin.settings.newestFirst ? matches[0] : matches.pop();
         if (!target) return;
 
         this.pin(target);

@@ -8,7 +8,7 @@ Calendar, media and reader views for your daily notes in [Obsidian](https://obsi
 
 The buttons on the left of the toolbar switch between the three views. All of them page by month: `‹ ›` steps one month, `« »` one year, and the clock jumps back to today.
 
-When a view is scrolled down, a **Back to top** button appears in its bottom right corner.
+When a view is scrolled down, a **Back to top** button appears in its bottom right corner. In the Reader and Media views, the arrow button next to the clock sets oldest or newest first. The choice is shared by Reader and Media and remembered.
 
 ### Calendar
 

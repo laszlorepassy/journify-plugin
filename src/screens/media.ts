@@ -28,8 +28,9 @@ export class MediaScreen extends MonthListScreen {
             }
             if (items.size > 0) months.set(month, items);
         }
-        const month = this.pageMonths([...months.keys()].reverse());
+        const month = this.pageMonths([...months.keys()].reverse(), this.orderControl());
         const items = month ? [...(months.get(month) ?? [])] : [];
+        if (this.view.plugin.settings.newestFirst) items.reverse();
 
         // An unchanged grid is kept, so editing a note does not move the scroll position.
         const signature = `${month}\n${items.map(([file, note]) => `${file.path}:${file.stat.mtime}:${note.path}`).join('\n')}`;
