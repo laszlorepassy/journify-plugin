@@ -1,7 +1,7 @@
 {
     "id": "journify",
     "name": "Journify",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "minAppVersion": "1.13.0",
     "description": "Calendar, media and reader views for your daily notes.",
     "author": "Laszlo Repassy",
