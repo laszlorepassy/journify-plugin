@@ -1,0 +1,26 @@
+{
+    "name": "journify",
+    "version": "1.0.1",
+    "description": "Calendar, media and reader views for daily notes.",
+    "scripts": {
+        "dev": "esbuild src/main.ts --bundle --outfile=main.js --format=cjs --target=es2018 --external:obsidian --sourcemap=inline --watch",
+        "build": "tsc && esbuild src/main.ts --bundle --outfile=main.js --format=cjs --target=es2018 --external:obsidian --minify",
+        "format": "prettier --write src styles.css README.md manifest.json package.json tsconfig.json"
+    },
+    "author": "Laszlo Repassy",
+    "license": "GPL-3.0-or-later",
+    "devDependencies": {
+        "esbuild": "^0.25.2",
+        "obsidian": "^1.13.1",
+        "prettier": "^3.10.3",
+        "typescript": "4.7.4"
+    },
+    "private": true,
+    "prettier": {
+        "singleQuote": true,
+        "printWidth": 120,
+        "tabWidth": 4,
+        "arrowParens": "avoid",
+        "trailingComma": "none"
+    }
+}
