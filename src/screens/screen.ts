@@ -16,6 +16,8 @@ export abstract class Screen extends Component {
     abstract render(): void;
 
     onunload() {
+        // The pager lives in the view header, so it is cleared here rather than removed with this.el.
+        this.view.pagerEl.empty();
         this.el.remove();
     }
 }
@@ -71,7 +73,6 @@ export function addIconButton(parent: HTMLElement, icon: string, label: string, 
 
 /** A screen that pages through the months which have content, newest first. */
 export abstract class MonthListScreen extends Screen {
-    protected pagerEl = this.el.createDiv({ cls: 'journify-pager' });
     protected bodyEl = this.el.createDiv();
 
     /** The month of today may be on screen already, so the jump also has to move within it. */
@@ -81,7 +82,7 @@ export abstract class MonthListScreen extends Screen {
 
     /** Draws the pager and returns the month to show, or null when there is none. */
     protected pageMonths(months: string[]): string | null {
-        this.pagerEl.empty();
+        this.view.pagerEl.empty();
         if (months.length === 0) return null;
 
         // The closest month with content at or before the given one.
@@ -93,10 +94,12 @@ export abstract class MonthListScreen extends Screen {
         const shown = months[index];
         const show = (month: string) => {
             this.view.month = month;
+            // Paging while scrolled down starts at the top of the new month.
+            this.view.contentEl.scrollTop = 0;
             this.render();
         };
 
-        renderPager(this.pagerEl, {
+        renderPager(this.view.pagerEl, {
             month: shown,
             hasPrevious: index < months.length - 1,
             hasNext: index > 0,

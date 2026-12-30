@@ -26,7 +26,6 @@ interface Rotation {
 }
 
 export class CalendarScreen extends Screen {
-    private pagerEl = this.el.createDiv({ cls: 'journify-pager' });
     private gridEl = this.el.createDiv({ cls: 'journify-calendar' });
     private popup = new DayPopup(this.view.plugin.app);
     private rotations: Rotation[] = [];
@@ -69,7 +68,7 @@ export class CalendarScreen extends Screen {
         this.popup.hide();
         this.rotations = [];
 
-        renderPager(this.pagerEl, {
+        renderPager(this.view.pagerEl, {
             month: this.view.month,
             hasPrevious: true,
             hasNext: !settings.disableFuture || this.view.month < moment().format(MONTH),

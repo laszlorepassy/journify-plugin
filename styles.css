@@ -1,13 +1,35 @@
 /* #region layout */
+/* Obsidian pads the view content; the header takes that padding itself, so nothing shows above it when it sticks. */
+.workspace-leaf-content .view-content.journify-view {
+    padding-top: 0;
+}
+
+/* Full width, so the opaque background covers the whole view. The rows inside are limited to the content width. */
+.journify-view .journify-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-top: var(--size-4-4);
+    container-type: inline-size;
+    background-color: var(--background-secondary);
+}
+
+/* Sidebars use the secondary background for their leaves, the main area the primary one. */
+.workspace-split.mod-root .journify-view .journify-header {
+    background-color: var(--background-primary);
+}
+
+/* Mobile drawers have their own background and transparent leaves. */
+.workspace-drawer .journify-view .journify-header {
+    background-color: var(--mobile-sidebar-background);
+}
+
 .journify-view .journify-toolbar,
+.journify-view .journify-pager,
 .journify-view .journify-screen {
     max-width: 900px;
     margin-left: auto;
     margin-right: auto;
-}
-
-.journify-view .journify-screen {
-    container-type: inline-size;
 }
 /* #endregion */
 

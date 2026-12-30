@@ -88,11 +88,12 @@ export class ReaderScreen extends MonthListScreen {
     // The entries above are rendered only now and their images arrive later, so the target is held at the top
     // until the layout settles or the user takes over.
     private pin(target: HTMLElement) {
-        const { contentEl } = this.view;
+        const { contentEl, headerEl } = this.view;
         if (this.pinned) this.removeChild(this.pinned);
         const pinned = (this.pinned = this.addChild(new Component()));
+        // The sticky header covers the top of the view, so the target sits below it.
         const align = () => {
-            contentEl.scrollTop += target.getBoundingClientRect().top - contentEl.getBoundingClientRect().top;
+            contentEl.scrollTop += target.getBoundingClientRect().top - headerEl.getBoundingClientRect().bottom;
         };
         const observer = new (contentEl.win as typeof window).ResizeObserver(align);
         observer.observe(this.bodyEl);

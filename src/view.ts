@@ -23,6 +23,10 @@ export class JournifyView extends ItemView {
     /** Shared by the screens, so switching keeps the month. */
     month: string;
     selected: string;
+    /** Sticks to the top of the view: the view switcher and the note buttons, and the month pager below them. */
+    headerEl!: HTMLElement;
+    /** Filled by the screens that page through months. */
+    pagerEl!: HTMLElement;
     private screenName: ScreenName = 'calendar';
     private screen: Screen | null = null;
     private switches = new Map<ScreenName, HTMLElement>();
@@ -64,7 +68,9 @@ export class JournifyView extends ItemView {
             topButton.toggleClass('is-visible', this.contentEl.scrollTop > 200)
         );
 
-        const toolbar = this.contentEl.createDiv({ cls: 'journify-toolbar', attr: { role: 'toolbar' } });
+        const header = this.contentEl.createDiv({ cls: 'journify-header' });
+        this.headerEl = header;
+        const toolbar = header.createDiv({ cls: 'journify-toolbar', attr: { role: 'toolbar' } });
         const switcher = toolbar.createDiv({ cls: 'journify-view-switch' });
         for (const name of Object.keys(SCREENS) as ScreenName[]) {
             const { icon, label } = SCREENS[name];
@@ -80,6 +86,7 @@ export class JournifyView extends ItemView {
         addIconButton(actions, 'file-plus', tr("Today's note", 'Mai bejegyzés'), () =>
             runToday(openDefaultTodayNote, this.plugin)
         );
+        this.pagerEl = header.createDiv({ cls: 'journify-pager' });
 
         this.showScreen(this.screenName);
     }
