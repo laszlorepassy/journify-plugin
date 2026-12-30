@@ -1,4 +1,5 @@
-import { Menu, Platform, TFile, moment } from 'obsidian';
+import { Menu, Platform, TFile } from 'obsidian';
+import { moment } from '../moment';
 import { Screen, renderPager } from './screen';
 import { DayPopup, noteStart } from './day-popup';
 import { DAY, MONTH } from '../daily-notes';

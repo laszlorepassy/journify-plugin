@@ -1,4 +1,5 @@
-import { Modal, Setting, TFile, TFolder, Vault, moment, normalizePath } from 'obsidian';
+import { Modal, Setting, TFile, TFolder, Vault, normalizePath } from 'obsidian';
+import { moment } from './moment';
 import type Journify from './main';
 import { DAY, getNoteConfig } from './daily-notes';
 import { createNoteFor, findTemplate } from './note-actions';

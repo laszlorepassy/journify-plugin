@@ -1,4 +1,5 @@
-import { App, Notice, TFile, moment, normalizePath } from 'obsidian';
+import { App, Notice, TFile, normalizePath } from 'obsidian';
+import { Day, moment } from './moment';
 import type Journify from './main';
 import { DAY, NoteConfig, getNoteConfig } from './daily-notes';
 import { tr } from './i18n';
@@ -37,7 +38,7 @@ export function findTemplate(app: App, path: string): TFile | null {
 }
 
 // Same placeholders as the core Templates plugin.
-function fillTemplate(text: string, date: moment.Moment, title: string, config: NoteConfig) {
+function fillTemplate(text: string, date: Day, title: string, config: NoteConfig) {
     return text.replace(/{{\s*(date|time|title)\s*(?::(.*?))?}}/gi, (_match, name: string, format?: string) => {
         const key = name.toLowerCase();
         if (key === 'title') return title;
@@ -47,13 +48,7 @@ function fillTemplate(text: string, date: moment.Moment, title: string, config: 
 
 const pending = new Map<string, Promise<{ note: TFile; created: boolean }>>();
 
-async function createIfMissing(
-    app: App,
-    path: string,
-    date: moment.Moment,
-    template: TFile | null,
-    config: NoteConfig
-) {
+async function createIfMissing(app: App, path: string, date: Day, template: TFile | null, config: NoteConfig) {
     const existing = app.vault.getFileByPath(path);
     if (existing) return { note: existing, created: false };
 
@@ -69,7 +64,7 @@ async function createIfMissing(
 }
 
 /** The default note of a date (no title after the date), created from the template if it does not exist. */
-export function ensureDailyNote(plugin: Journify, date: moment.Moment, template?: TFile | null) {
+export function ensureDailyNote(plugin: Journify, date: Day, template?: TFile | null) {
     const { app } = plugin;
     const config = getNoteConfig(app, plugin.settings);
     const path = normalizePath(`${config.folder}${date.format(config.format)}.md`);
@@ -104,7 +99,7 @@ export async function openTodayNotes(plugin: Journify) {
     else await openDefaultTodayNote(plugin);
 }
 
-export async function createNoteFor(plugin: Journify, date: moment.Moment, template: TFile | null) {
+export async function createNoteFor(plugin: Journify, date: Day, template: TFile | null) {
     const { note, created } = await ensureDailyNote(plugin, date, template);
     if (!created && template)
         new Notice(

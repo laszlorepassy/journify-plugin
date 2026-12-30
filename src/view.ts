@@ -1,4 +1,5 @@
-import { ItemView, WorkspaceLeaf, moment } from 'obsidian';
+import { ItemView, WorkspaceLeaf } from 'obsidian';
+import { moment } from './moment';
 import type Journify from './main';
 import { Screen, addIconButton } from './screens/screen';
 import { CalendarScreen } from './screens/calendar';

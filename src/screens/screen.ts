@@ -1,4 +1,5 @@
-import { Component, moment, setIcon } from 'obsidian';
+import { Component, setIcon } from 'obsidian';
+import { moment } from '../moment';
 import type { JournifyView } from '../view';
 import { MONTH } from '../daily-notes';
 import { tr, LANG } from '../i18n';

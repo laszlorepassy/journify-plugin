@@ -1,4 +1,5 @@
-import { App, TFile, moment, normalizePath } from 'obsidian';
+import { App, TFile, normalizePath } from 'obsidian';
+import { moment } from './moment';
 import type { JournifySettings } from './settings';
 
 export const DAY = 'YYYY-MM-DD';

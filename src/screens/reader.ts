@@ -1,4 +1,5 @@
-import { Component, Keymap, MarkdownRenderer, TFile, getFrontMatterInfo, moment } from 'obsidian';
+import { Component, Keymap, MarkdownRenderer, TFile, getFrontMatterInfo } from 'obsidian';
+import { moment } from '../moment';
 import { MonthListScreen } from './screen';
 import { DAY } from '../daily-notes';
 import { bannerImage } from '../media';
