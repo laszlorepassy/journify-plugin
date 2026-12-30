@@ -76,6 +76,15 @@ export class CalendarScreen extends Screen {
             onToday: () => {
                 this.view.selected = moment().format(DAY);
                 this.showMonth(moment().format(MONTH));
+            },
+            jump: {
+                // The selected day if it is in the shown month, otherwise the first day of the month.
+                value: this.view.selected.startsWith(this.view.month) ? this.view.selected : `${this.view.month}-01`,
+                max: settings.disableFuture ? this.today : undefined,
+                onChange: day => {
+                    this.view.selected = day;
+                    this.showMonth(day.slice(0, MONTH.length));
+                }
             }
         });
 

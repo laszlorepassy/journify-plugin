@@ -1,7 +1,5 @@
 import { Component, Keymap, MarkdownRenderer, TFile, getFrontMatterInfo } from 'obsidian';
-import { moment } from '../moment';
 import { MonthListScreen } from './screen';
-import { DAY } from '../daily-notes';
 import { bannerImage } from '../media';
 import { lazyObserver } from '../thumbnails';
 import { openNote } from '../note-actions';
@@ -34,7 +32,7 @@ export class ReaderScreen extends MonthListScreen {
 
     render() {
         const byMonth = this.view.plugin.index.byMonth();
-        const month = this.pageMonths([...byMonth.keys()].reverse(), this.orderControl());
+        const month = this.pageMonths([...byMonth.keys()].reverse());
 
         if (month !== this.month) {
             this.month = month;
@@ -74,15 +72,9 @@ export class ReaderScreen extends MonthListScreen {
         }
     }
 
-    /** Scrolls to the latest entry that is not after today. */
-    protected scrollToToday() {
-        const today = moment().format(DAY);
-        const matches = this.bodyEl.findAll('.journify-entry').filter(el => (el.dataset.day ?? '') <= today);
-        // In newest-first order the latest entry not after today is the first of these.
-        const target = this.view.plugin.settings.newestFirst ? matches[0] : matches.pop();
-        if (!target) return;
-
-        this.pin(target);
+    protected scrollToDay(day: string, fallbackToEarliest: boolean) {
+        const target = this.dayTarget(this.bodyEl.findAll('.journify-entry'), day, fallbackToEarliest);
+        if (target) this.pin(target);
     }
 
     // The entries above are rendered only now and their images arrive later, so the target is held at the top

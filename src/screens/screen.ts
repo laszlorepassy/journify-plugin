@@ -1,7 +1,7 @@
 import { Component, setIcon } from 'obsidian';
 import { moment } from '../moment';
 import type { JournifyView } from '../view';
-import { MONTH } from '../daily-notes';
+import { DAY, MONTH } from '../daily-notes';
 import { tr, LANG } from '../i18n';
 
 /** One of the views of the Journify pane. Its timers and listeners end when it is removed. */
@@ -28,18 +28,21 @@ interface PagerOptions {
     hasNext: boolean;
     onStep: (months: number) => void;
     onToday: () => void;
-    order?: PagerOrder;
+    jump: PagerJump;
 }
 
-/** The button that flips a month between oldest and newest first. */
-export interface PagerOrder {
-    newestFirst: boolean;
-    onToggle: () => void;
+/** The month title, which opens a date picker to move the view to a day. */
+export interface PagerJump {
+    /** The day the picker starts on, 'YYYY-MM-DD'. */
+    value: string;
+    /** The latest day that can be picked, if there is one. */
+    max?: string;
+    onChange: (day: string) => void;
 }
 
 export function renderPager(
     parent: HTMLElement,
-    { month, hasPrevious, hasNext, onStep, onToday, order }: PagerOptions
+    { month, hasPrevious, hasNext, onStep, onToday, jump }: PagerOptions
 ) {
     parent.empty();
     const previous = parent.createDiv({ cls: 'journify-pager-side' });
@@ -55,28 +58,57 @@ export function renderPager(
     const previousMonth = tr('Previous month', 'Előző hónap');
     const nextMonth = tr('Next month', 'Következő hónap');
 
-    button(previous, tr('Previous year', 'Előző év'), -12, hasPrevious).setText('«');
     const back = button(previous, previousMonth, -1, hasPrevious);
     back.appendText('‹');
     back.createSpan({ cls: 'journify-pager-label', text: previousMonth });
 
-    title.createEl('h2', {
-        text: new Intl.DateTimeFormat(LANG, { year: 'numeric', month: 'long' }).format(moment(month, MONTH).toDate())
-    });
+    const heading = title.createEl('h2');
+    const monthName = new Intl.DateTimeFormat(LANG, { year: 'numeric', month: 'long' }).format(
+        moment(month, MONTH).toDate()
+    );
+    addDateButton(heading, monthName, jump);
     addIconButton(title, 'clock', tr('Jump to today', 'Ugrás a mai napra'), onToday);
-    if (order) {
-        addIconButton(
-            title,
-            order.newestFirst ? 'arrow-up-narrow-wide' : 'arrow-down-narrow-wide',
-            order.newestFirst ? tr('Newest first', 'Legújabb elöl') : tr('Oldest first', 'Legrégebbi elöl'),
-            order.onToggle
-        );
-    }
 
     const forward = button(next, nextMonth, 1, hasNext);
     forward.createSpan({ cls: 'journify-pager-label', text: nextMonth });
     forward.appendText('›');
-    button(next, tr('Next year', 'Következő év'), 12, hasNext).setText('»');
+}
+
+/** Chromium and Electron have showPicker, which the TypeScript DOM typings used here do not declare. */
+type PickerInput = HTMLInputElement & { showPicker(): void };
+
+/**
+ * The month name as a button, with a transparent date input over it, so a tap or click opens the native date picker.
+ * The text stays in the heading, so the heading still names the month.
+ */
+function addDateButton(parent: HTMLElement, monthName: string, { value, max, onChange }: PagerJump) {
+    const label = tr('Jump to date', 'Ugrás dátumra');
+    const wrapper = parent.createSpan({ cls: 'journify-jump' });
+    wrapper.createSpan({ cls: 'journify-jump-text', text: `${monthName} ▾` });
+
+    // The input alone takes focus and carries the label; it is over the text, so it gets the click too.
+    const input = wrapper.createEl('input', {
+        cls: 'journify-jump-input',
+        attr: { type: 'date', 'aria-label': label, title: label }
+    });
+    const openPicker = () => {
+        try {
+            (input as PickerInput).showPicker();
+        } catch {
+            // Not every browser allows it; the native click on the input still opens the picker there.
+        }
+    };
+    input.onclick = openPicker;
+    if (max) input.max = max;
+    input.value = max && value > max ? max : value;
+    input.onchange = () => {
+        const day = input.value;
+        // Partial dates are reported while typing, and years before 1900 are not meant.
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '1900-01-01') return;
+        const picked = max && day > max ? max : day;
+        input.value = picked;
+        onChange(picked);
+    };
 }
 
 export function addIconButton(parent: HTMLElement, icon: string, label: string, onClick: () => void) {
@@ -93,30 +125,24 @@ export function addIconButton(parent: HTMLElement, icon: string, label: string, 
 export abstract class MonthListScreen extends Screen {
     protected bodyEl = this.el.createDiv();
 
-    /** The month of today may be on screen already, so the jump also has to move within it. */
-    protected scrollToToday() {
-        this.view.contentEl.scrollTop = 0;
-    }
+    /**
+     * Scrolls to the entry of a day in the shown month. The month of today may be on screen already, so the jump
+     * also has to move within it. With fallbackToEarliest, the earliest entry is taken when none is on or before the day.
+     */
+    protected abstract scrollToDay(day: string, fallbackToEarliest: boolean): void;
 
-    /** The order button of a screen, bound to the order shared by Reader and Media. */
-    protected orderControl(): PagerOrder {
-        return {
-            newestFirst: this.view.plugin.settings.newestFirst,
-            onToggle: () => void this.flipOrder()
-        };
-    }
-
-    /** The order is shared, so every open pane shows the new order and the views are refreshed rather than only this one. */
-    private async flipOrder() {
-        const { plugin } = this.view;
-        plugin.settings.newestFirst = !plugin.settings.newestFirst;
-        await plugin.saveData(plugin.settings);
-        this.view.contentEl.scrollTop = 0;
-        plugin.views().forEach(view => view.refresh());
+    /** The element a day jump lands on: the latest one not after the day in the current order, else the earliest if asked. */
+    protected dayTarget<T extends HTMLElement>(elements: T[], day: string, fallbackToEarliest: boolean): T | undefined {
+        const newestFirst = this.view.plugin.settings.newestFirst;
+        // In newest-first order the latest element not after the day is the first of the matches.
+        const matches = elements.filter(el => (el.dataset.day ?? '') <= day);
+        if (matches.length > 0) return newestFirst ? matches[0] : matches[matches.length - 1];
+        if (!fallbackToEarliest) return undefined;
+        return newestFirst ? elements[elements.length - 1] : elements[0];
     }
 
     /** Draws the pager and returns the month to show, or null when there is none. */
-    protected pageMonths(months: string[], order?: PagerOrder): string | null {
+    protected pageMonths(months: string[]): string | null {
         this.view.pagerEl.empty();
         if (months.length === 0) return null;
 
@@ -138,20 +164,20 @@ export abstract class MonthListScreen extends Screen {
             month: shown,
             hasPrevious: index < months.length - 1,
             hasNext: index > 0,
-            onStep: by => {
-                if (Math.abs(by) === 1) {
-                    show(months[Math.min(Math.max(index - by, 0), months.length - 1)]);
-                    return;
-                }
-                const target = moment(shown, MONTH).add(by, 'months').format(MONTH);
-                if (by < 0) show(months[atOrBefore(target)]);
-                else show(months[Math.max(months.filter(month => month >= target).length - 1, 0)]);
-            },
+            onStep: by => show(months[Math.min(Math.max(index - by, 0), months.length - 1)]),
             onToday: () => {
+                const today = moment().format(DAY);
                 show(moment().format(MONTH));
-                this.scrollToToday();
+                this.scrollToDay(today, false);
             },
-            order
+            jump: {
+                value: `${shown}-01`,
+                onChange: day => {
+                    // The month of the day, or the closest one with content before it.
+                    show(day.slice(0, MONTH.length));
+                    this.scrollToDay(day, true);
+                }
+            }
         });
         return shown;
     }

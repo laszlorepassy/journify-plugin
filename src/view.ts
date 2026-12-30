@@ -1,4 +1,4 @@
-import { ItemView, WorkspaceLeaf } from 'obsidian';
+import { ItemView, WorkspaceLeaf, setIcon } from 'obsidian';
 import { moment } from './moment';
 import type Journify from './main';
 import { Screen, addIconButton } from './screens/screen';
@@ -31,6 +31,7 @@ export class JournifyView extends ItemView {
     private screen: Screen | null = null;
     private switches = new Map<ScreenName, HTMLElement>();
     private topButton: HTMLElement | null = null;
+    private sortButton: HTMLButtonElement | null = null;
 
     constructor(
         leaf: WorkspaceLeaf,
@@ -80,6 +81,8 @@ export class JournifyView extends ItemView {
             );
         }
         const actions = toolbar.createDiv({ cls: 'journify-actions' });
+        this.sortButton = addIconButton(actions, 'arrow-down-narrow-wide', '', () => void this.flipOrder());
+        actions.createSpan({ cls: 'journify-toolbar-divider', attr: { 'aria-hidden': 'true' } });
         addIconButton(actions, 'square-pen', tr("All of today's notes", 'Minden mai bejegyzés'), () =>
             runToday(openTodayNotes, this.plugin)
         );
@@ -96,6 +99,33 @@ export class JournifyView extends ItemView {
         this.screen = null;
         this.switches.clear();
         this.topButton?.remove();
+        this.sortButton = null;
+    }
+
+    /** The order is shared, so every open pane shows the new order and the views are refreshed rather than only this one. */
+    private async flipOrder() {
+        const { plugin } = this;
+        plugin.settings.newestFirst = !plugin.settings.newestFirst;
+        await plugin.saveData(plugin.settings);
+        this.contentEl.scrollTop = 0;
+        plugin.views().forEach(view => view.refresh());
+    }
+
+    /** Shows the order in effect. The calendar has no order, so the button is off there. */
+    private updateSort() {
+        const button = this.sortButton;
+        if (!button) return;
+        const { newestFirst } = this.plugin.settings;
+        const icon = newestFirst ? 'arrow-up-narrow-wide' : 'arrow-down-narrow-wide';
+        if (button.dataset.icon !== icon) {
+            button.dataset.icon = icon;
+            setIcon(button, icon);
+        }
+        button.setAttr(
+            'aria-label',
+            newestFirst ? tr('Newest first', 'Legújabb elöl') : tr('Oldest first', 'Legrégebbi elöl')
+        );
+        button.disabled = this.screenName === 'calendar';
     }
 
     private showScreen(name: ScreenName) {
@@ -105,12 +135,14 @@ export class JournifyView extends ItemView {
             button.toggleClass('is-active', key === name);
             button.setAttr('aria-pressed', String(key === name));
         }
+        this.updateSort();
         this.contentEl.scrollTop = 0;
         const el = this.contentEl.createDiv({ cls: 'journify-screen' });
         this.screen = this.addChild(new SCREENS[name].screen(this, el));
     }
 
     refresh() {
+        this.updateSort();
         this.screen?.render();
     }
 

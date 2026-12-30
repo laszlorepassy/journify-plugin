@@ -6,9 +6,11 @@ Calendar, media and reader views for your daily notes in [Obsidian](https://obsi
 
 ## Views
 
-The buttons on the left of the toolbar switch between the three views. All of them page by month: `‹ ›` steps one month, `« »` one year, and the clock jumps back to today.
+The buttons on the left of the toolbar switch between the three views. All of them page by month: `‹ ›` steps one month. Clicking the month name opens a date picker to jump to any day, and the clock beside it jumps back to today.
 
-When a view is scrolled down, a **Back to top** button appears in its bottom right corner. In the Reader and Media views, the arrow button next to the clock sets oldest or newest first. The choice is shared by Reader and Media and remembered.
+The **sort** button at the right of the toolbar sets oldest or newest first in the Reader and Media views; it is off in the Calendar. The choice is shared by Reader and Media and remembered.
+
+When a view is scrolled down, a **Back to top** button appears in its bottom right corner.
 
 ### Calendar
 

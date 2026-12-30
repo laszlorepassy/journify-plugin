@@ -16,6 +16,15 @@ export class MediaScreen extends MonthListScreen {
         this.render();
     }
 
+    /** Scrolls so the tile of a day sits just below the sticky header. */
+    protected scrollToDay(day: string, fallbackToEarliest: boolean) {
+        const target = this.dayTarget(this.bodyEl.findAll('.journify-media-tile'), day, fallbackToEarliest);
+        if (!target) return;
+
+        const { contentEl, headerEl } = this.view;
+        contentEl.scrollTop += target.getBoundingClientRect().top - headerEl.getBoundingClientRect().bottom;
+    }
+
     render() {
         // Every file once per month, with the first note that embeds it.
         const months = new Map<string, Map<TFile, TFile>>();
@@ -28,7 +37,7 @@ export class MediaScreen extends MonthListScreen {
             }
             if (items.size > 0) months.set(month, items);
         }
-        const month = this.pageMonths([...months.keys()].reverse(), this.orderControl());
+        const month = this.pageMonths([...months.keys()].reverse());
         const items = month ? [...(months.get(month) ?? [])] : [];
         if (this.view.plugin.settings.newestFirst) items.reverse();
 
@@ -60,7 +69,11 @@ export class MediaScreen extends MonthListScreen {
         for (const [file, note] of items) {
             const tile = grid.createEl('button', {
                 cls: 'journify-media-tile',
-                attr: { title: note.basename, 'aria-label': file.name }
+                attr: {
+                    title: note.basename,
+                    'aria-label': file.name,
+                    'data-day': this.view.plugin.index.dayOf(note) ?? ''
+                }
             });
             const open = (evt: MouseEvent) =>
                 void openNote(this.view.plugin, note, { newTab: evt.button === 1 || !!Keymap.isModEvent(evt) });

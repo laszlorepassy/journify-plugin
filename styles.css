@@ -2,6 +2,8 @@
 /* Obsidian pads the view content; the header takes that padding itself, so nothing shows above it when it sticks. */
 .workspace-leaf-content .view-content.journify-view {
     padding-top: 0;
+    /* Keeps the header from shifting between views with and without a scrollbar. */
+    scrollbar-gutter: stable;
 }
 
 /* Full width, so the opaque background covers the whole view. The rows inside are limited to the content width. */
@@ -79,6 +81,19 @@
     outline: 2px solid var(--interactive-accent);
     outline-offset: 1px;
 }
+
+.journify-view .journify-toolbar-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* Separates the sort button from the note buttons. */
+.journify-view .journify-toolbar-divider {
+    width: 1px;
+    height: 18px;
+    margin: 0 2px;
+    background-color: var(--background-modifier-border);
+}
 /* #endregion */
 
 /* #region back to top */
@@ -106,10 +121,11 @@
 /* #endregion */
 
 /* #region month pager */
+/* Three columns, so the title stays centred whatever the labels on the sides are. */
 .journify-view .journify-pager {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
     margin-bottom: 8px;
 }
@@ -125,6 +141,14 @@
     gap: 6px;
 }
 
+.journify-view .journify-pager-side:first-child {
+    justify-self: start;
+}
+
+.journify-view .journify-pager-side:last-child {
+    justify-self: end;
+}
+
 .journify-view .journify-pager-title h2 {
     margin: 0;
     font-size: 1em;
@@ -137,6 +161,37 @@
 
 .journify-view .journify-pager-button:disabled {
     opacity: 0.4;
+}
+
+/* The month name, which opens the date picker. */
+.journify-view .journify-jump {
+    position: relative;
+    display: inline-flex;
+    padding: 2px 6px;
+    border-radius: var(--radius-s);
+    cursor: pointer;
+}
+
+.journify-view .journify-jump:hover {
+    background-color: var(--background-modifier-hover);
+}
+
+.journify-view .journify-jump:focus-within {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 1px;
+}
+
+/* Covers the month name, so a tap or click lands on the native date picker. */
+.journify-view .journify-jump-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
 }
 
 @container (max-width: 520px) {
