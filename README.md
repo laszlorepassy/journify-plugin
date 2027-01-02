@@ -18,7 +18,7 @@ Days with notes are highlighted, with one dot per note and a thumbnail of the im
 
 | Action             | Result                                                                  |
 | ------------------ | ----------------------------------------------------------------------- |
-| Hover over a day   | Preview of the beginning of its notes (desktop only)                    |
+| Hover over a day   | Preview of its notes' start; click an entry to open it (desktop only)   |
 | Click a day        | Opens its note in a new tab; with several notes, a menu lets you choose |
 | Double-click a day | Opens all notes of the day                                              |
 | Open a daily note  | The calendar follows it to its day                                      |

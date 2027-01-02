@@ -39,7 +39,7 @@ export class CalendarScreen extends Screen {
         // Touch devices have no hover: a tap would leave the popup stuck on screen.
         if (!Platform.isMobile) {
             this.registerDomEvent(this.gridEl, 'mouseover', evt => this.onHover(evt));
-            this.registerDomEvent(this.gridEl, 'mouseleave', () => this.popup.hide());
+            this.registerDomEvent(this.gridEl, 'mouseleave', () => this.popup.leave());
         }
         // "Today" moves at midnight.
         this.registerInterval(
@@ -177,7 +177,7 @@ export class CalendarScreen extends Screen {
             void this.popup
                 .show(tile, notes)
                 .catch(error => console.warn('[Journify] Could not load day preview', error));
-        } else this.popup.hide();
+        } else this.popup.leave();
     }
 
     // One click: a single note opens in a new tab, several notes open the day menu.

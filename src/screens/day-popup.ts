@@ -1,8 +1,12 @@
 import { App, TFile, getFrontMatterInfo } from 'obsidian';
+import { openNotesInNewTabs } from '../note-actions';
+import { logError } from '../log';
 import { tr } from '../i18n';
 
 /** Total character budget of the popup, shared between the notes of the day. */
 const PREVIEW_CHARS = 200;
+/** Delay before an open popup hides or moves to another day, so the pointer can cross neighbouring days. */
+const SWITCH_DELAY_MS = 300;
 const GAP = 6;
 
 // Note text as it reads, without Obsidian and Markdown syntax (frontmatter, embeds, links, heading and list marks).
@@ -27,11 +31,42 @@ export async function noteStart(app: App, note: TFile, length: number): Promise<
 export class DayPopup {
     private el: HTMLElement | null = null;
     private anchor: HTMLElement | null = null;
+    // The day whose popup replaces the open one once the delay has passed.
+    private pending: HTMLElement | null = null;
+    private timer = 0;
 
     constructor(private app: App) {}
 
+    // The pointer is over a day with notes.
     async show(anchor: HTMLElement, notes: TFile[]) {
-        if (anchor === this.anchor) return;
+        if (anchor === this.anchor) {
+            this.cancel();
+            return;
+        }
+        if (!this.el) {
+            await this.open(anchor, notes);
+            return;
+        }
+        if (this.pending === anchor) return;
+        this.cancel();
+        this.pending = anchor;
+        this.timer = window.setTimeout(() => {
+            this.pending = null;
+            this.open(anchor, notes).catch(error => console.warn('[Journify] Could not load day preview', error));
+        }, SWITCH_DELAY_MS);
+    }
+
+    // The pointer left a day or the popup, or is over an empty day: an open popup hides after the delay.
+    leave() {
+        if (!this.el) {
+            this.hide();
+            return;
+        }
+        this.cancel();
+        this.timer = window.setTimeout(() => this.hide(), SWITCH_DELAY_MS);
+    }
+
+    private async open(anchor: HTMLElement, notes: TFile[]) {
         this.hide();
         this.anchor = anchor;
         const limit = Math.floor(PREVIEW_CHARS / notes.length);
@@ -40,7 +75,20 @@ export class DayPopup {
         if (this.anchor !== anchor || !anchor.isConnected) return;
 
         const el = anchor.doc.body.createDiv({ cls: 'journify-tile-popup' });
-        for (const text of texts) el.createDiv({ text: text || tr('(empty note)', '(üres bejegyzés)') });
+        // The pointer may move into the popup, which keeps it open.
+        el.addEventListener('mouseenter', () => this.cancel());
+        el.addEventListener('mouseleave', () => this.leave());
+        notes.forEach((note, i) => {
+            const entry = el.createDiv({ cls: 'journify-tile-entry' });
+            entry.createDiv({ cls: 'journify-tile-title', text: note.basename });
+            entry.createDiv({ text: texts[i] || tr('(empty note)', '(üres bejegyzés)') });
+            entry.addEventListener('click', () => {
+                this.hide();
+                void openNotesInNewTabs(this.app, [note]).catch(error =>
+                    logError(tr('Could not open the note', 'A bejegyzés nem nyitható meg'), error)
+                );
+            });
+        });
 
         const rect = anchor.getBoundingClientRect();
         const below = rect.bottom + GAP;
@@ -52,7 +100,15 @@ export class DayPopup {
         this.el = el;
     }
 
+    // Cancels a pending hide or switch, as the pointer is back over the popup or its day.
+    private cancel() {
+        window.clearTimeout(this.timer);
+        this.pending = null;
+    }
+
+    // Immediate: click, re-render and unload.
     hide() {
+        this.cancel();
         this.el?.remove();
         this.el = null;
         this.anchor = null;
